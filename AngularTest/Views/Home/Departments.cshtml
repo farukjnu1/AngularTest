@@ -1,0 +1,169 @@
+﻿
+@{
+    ViewData["Title"] = "Departments";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.6.9/angular.min.js"></script>
+
+<h2>Departments</h2>
+
+<div ng-app="myApp" ng-controller="deptCtrl">
+    <div class="form-horizontal">
+        <div class="form-group">
+            <label class="control-label col-sm-2" for="email">Dept Name:</label>
+            <div class="col-sm-10">
+                <input type="text" ng-model="DeptName" placeholder="Enter name" class="form-control" />
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="col-sm-offset-2 col-sm-10">
+                <button type="button" ng-click="postdata(DeptName)" ng-show="isInsert" class="btn btn-success">
+                    <i class="glyphicon glyphicon-floppy-save"></i> Save
+                </button>
+                <button type="button" ng-click="putdata(DeptId, DeptName)" ng-show="isUpdate" class="btn btn-primary">
+                    <i class="glyphicon glyphicon-floppy-saved"></i> Update
+                </button>
+                <button type="button" ng-click="resetdata()" class="btn btn-default">
+                    <i class="glyphicon glyphicon-refresh"></i> Reset
+                </button>
+                <label style="color:{{color}}">{{msg}}</label>
+            </div>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-hover table-condensed">
+        <tr>
+            <th>DeptId</th>
+            <th>DeptName</th>
+            <th>Action</th>
+        </tr>
+        <tr ng-repeat="x in listDept">
+            <td>{{ x.deptId }}</td>
+            <td>{{ x.deptName }}</td>
+            <td>
+                <button type="button" ng-click="editdata(x)" class="btn btn-info"><i class="glyphicon glyphicon-pencil"></i> Edit</button>
+                <button type="button" ng-click="deletedata(x)" class="btn btn-danger"><i class="glyphicon glyphicon-trash"></i> Delete</button>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+        var app = angular.module('myApp', []);
+        app.controller('deptCtrl', function ($scope, $http) {
+            //var prefixUrl = "/api/Home";
+
+            $http.get("/deptgetall")
+                .then(function (response) {
+                    $scope.listDept = response.data;
+                });
+
+            $scope.resetdata = function () {
+                $scope.DeptId = 0;
+                $scope.DeptName = null;
+                $scope.isInsert = true;
+                $scope.isUpdate = false;
+            };
+
+            $scope.isInsert = true;
+            $scope.isUpdate = false;
+            $scope.lblMsg = null;
+
+            // Simple Post request example:
+            $scope.postdata = function (DeptName) {
+                var obj = {
+                    DeptName: DeptName
+                };
+
+                //Call the services
+                $http.post("/deptinsert", JSON.stringify(obj)).then(function (response) {
+                    // This function handles success
+                    var resdata = response.data;
+                    if (resdata.resstate) {
+                        $scope.color = "green";
+                        $scope.msg = "Post Data Submitted Successfully!";
+                        var list = $scope.listDept;
+                        list.push(resdata.obj);
+                        $scope.listDept = list;
+                        $scope.resetdata();
+                    }
+
+                }, function (response) {
+                    $scope.color = "red";
+                    // this function handles error
+                    $scope.msg = "Service not Exists";
+                    $scope.statusval = response.status;
+                    $scope.statustext = response.statusText;
+                    $scope.headers = response.headers();
+                });
+
+            };
+
+            $scope.editdata = function (ob) {
+                $scope.DeptId = ob.deptId;
+                $scope.DeptName = ob.deptName;
+                $scope.isInsert = false;
+                $scope.isUpdate = true;
+            };
+
+            $scope.putdata = function (DeptId, DeptName) {
+                var obj = {
+                    DeptId: DeptId,
+                    DeptName: DeptName
+                };
+
+                //Call the services
+                $http.put("/deptupdate", JSON.stringify(obj)).then(function (response) {
+                    // This function handles success
+                    var resdata = response.data;
+                    if (resdata.resstate) {
+                        $scope.color = "green";
+                        $scope.msg = "Update Data Successfully!";
+                        var list = $scope.listDept;
+                        var rest = list.filter(dept => dept.deptId != resdata.obj.deptId);
+                        rest.push(resdata.obj);
+                        $scope.listDept = rest;
+                        $scope.resetdata();
+                    }
+
+                }, function (response) {
+                    $scope.color = "red";
+                    // this function handles error
+                    $scope.msg = "Service not Exists";
+                    $scope.statusval = response.status;
+                    $scope.statustext = response.statusText;
+                    $scope.headers = response.headers();
+                });
+
+            };
+
+            $scope.deletedata = function (x) {
+                if (confirm("Are you sure to delete?")) {
+                    //Call the services
+                    $http.delete("/deptdelete/" + x.deptId).then(function (response) {
+                        // This function handles success
+                        var resdata = response.data;
+                        if (resdata.resstate) {
+                            $scope.msg = "Delete Data Successfully!";
+                            var list = $scope.listDept;
+                            var rest = list.filter(dept => dept.deptId != resdata.obj.deptId);
+                            $scope.listDept = rest;
+                            $scope.resetdata();
+                        }
+
+                    }, function (response) {
+                        // this function handles error
+                        $scope.msg = "Service not Exists";
+                        $scope.statusval = response.status;
+                        $scope.statustext = response.statusText;
+                        $scope.headers = response.headers();
+                    });
+                }
+
+            };
+
+        });
+    </script>
+</div>
+
+
